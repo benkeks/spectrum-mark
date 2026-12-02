@@ -11,7 +11,6 @@ import tempfile
 import time
 from pathlib import Path
 
-from csv_to_aut import generate_aut, parse_csv
 from example import add_input_arguments, comparison_runs, prepare_auts, resolve_input, write_report_manifest
 
 
@@ -45,23 +44,6 @@ def available_comparisons(weak=False, divergences=False):
         (name, "preorder") for name in equivalences
         if CHECKERS[name][0] == "bisimulator"
     ]
-
-
-def write_cadp_aut(path, transitions, initial_state):
-    states = {transition[field] for transition in transitions for field in ("src", "tar")}
-    state_ids = {
-        state: index for index, state in enumerate(
-            [initial_state, *sorted(states - {initial_state})]
-        )
-    }
-    remapped = [
-        {"src": state_ids[transition["src"]], "tar": state_ids[transition["tar"]],
-         "action": transition["action"]}
-        for transition in transitions
-    ]
-    path.write_text(generate_aut(
-        remapped, {"state_id": 0, "state_name": path.stem}, path.stem
-    ))
 
 
 def cadp_environment(bin_dir):
@@ -147,17 +129,13 @@ def main():
 
     root = Path(__file__).resolve().parent
     aut_paths = prepare_auts(csv_path, pairs)
-    transitions, meta = parse_csv(csv_path)
-    initial_states = {entry["state_name"]: entry["state_id"] for entry in meta}
     with tempfile.TemporaryDirectory(prefix="spectrum-cadp-") as directory:
         work_dir = Path(directory)
         bcg_paths = {}
         for state, aut_path in aut_paths.items():
-            cadp_aut_path = work_dir / aut_path.name
-            write_cadp_aut(cadp_aut_path, transitions, initial_states[state])
             bcg_path = work_dir / f"{csv_path.stem}_{state}.bcg"
             subprocess.run(
-                [str(bin_dir / "bcg_io"), "-aldebaran", str(cadp_aut_path), "-bcg", str(bcg_path)],
+                [str(bin_dir / "bcg_io"), "-aldebaran", str(aut_path), "-bcg", str(bcg_path)],
                 cwd=work_dir, env=environment, check=True, timeout=30,
             )
             bcg_paths[state] = bcg_path

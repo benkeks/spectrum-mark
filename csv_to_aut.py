@@ -9,8 +9,10 @@ Each CSV file contains two types of triples:
 
 The AUT format is documented at:
 https://mcrl2.org/web/user_manual/tools/lts.html#language-aut-lts
+and https://cadp.inria.fr/man/aut.html
 
 Each output AUT file represents the full LTS with one named state as the initial state.
+The initial state is numbered 0; remaining states are numbered densely.
 AUT files are written to an 'aut' subdirectory relative to the input CSV file.
 Silent labels tau, Greek tau, and i are normalized to the AUT internal label i.
 """
@@ -91,8 +93,6 @@ def generate_aut(transitions, meta_entry, basename):
         str: AUT format content
     """
     initial_state = meta_entry['state_id']
-    state_name = meta_entry['state_name']
-    
     # Collect all unique states from transitions
     all_states = set()
     for t in transitions:
@@ -101,7 +101,11 @@ def generate_aut(transitions, meta_entry, basename):
     
     # Also include the initial state (in case it has no transitions)
     all_states.add(initial_state)
-    state_ids = {state: index for index, state in enumerate(sorted(all_states))}
+    state_ids = {
+        state: index for index, state in enumerate(
+            [initial_state, *sorted(all_states - {initial_state})]
+        )
+    }
     
     num_states = len(all_states)
     num_transitions = len(transitions)
@@ -110,7 +114,7 @@ def generate_aut(transitions, meta_entry, basename):
     lines = []
     
     # Header line
-    header = f"des ({state_ids[initial_state]},{num_transitions},{num_states})"
+    header = f"des (0,{num_transitions},{num_states})"
     lines.append(header)
     
     # Transition lines

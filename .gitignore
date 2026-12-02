@@ -1,4 +1,4 @@
-/results/*.csv
+/results/*
 *.pyc
 /build/mcrl2/
 /artifact-results/

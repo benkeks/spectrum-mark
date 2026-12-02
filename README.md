@@ -57,7 +57,7 @@ Input CSVs contain transition rows `source_id,target_id,action` and named initia
 
 The individual `run_equivio.py`, `run_mcrl2.py` and `run_cadp.py` commands accept the same `--csv`, `--pair`, `--weak` and `--output-dir` options. Without input options they select the strong example, or the weak example with `--weak`.
 
-Silent AUT labels become `i`; CADP inputs are temporarily remapped to initial state zero. CADP's path defaults to `CADP_BIN`, `$CADP/bin.x64`, then `~/Software/cadp/bin.x64`; `--cadp-bin` overrides it for the suite or CADP runner.
+Generated AUT files number the chosen initial state `0` and all other states densely, and silent labels become `i`. CADP's path defaults to `CADP_BIN`, `$CADP/bin.x64`, then `~/Software/cadp/bin.x64`; `--cadp-bin` overrides it for the suite or CADP runner.
 
 ## Results
 

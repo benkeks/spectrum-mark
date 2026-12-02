@@ -168,7 +168,11 @@ class RunnerTests(unittest.TestCase):
         output = generate_aut(transitions, {"state_id": 62, "state_name": "Deadlock"}, "sparse")
         self.assertEqual(output, 'des (0,2,3)\n(1,"a",2)\n(2,"i",2)\n')
         output = generate_aut(transitions, {"state_id": 110, "state_name": "Loop"}, "sparse")
-        self.assertEqual(output, 'des (1,2,2)\n(0,"a",1)\n(1,"i",1)\n')
+        self.assertEqual(output, 'des (0,2,2)\n(1,"a",0)\n(0,"i",0)\n')
+        output = generate_aut(transitions, {"state_id": 90, "state_name": "Start"}, "sparse")
+        self.assertEqual(output, 'des (0,2,2)\n(0,"a",1)\n(1,"i",1)\n')
+        output = generate_aut([], {"state_id": 110, "state_name": "Deadlock"}, "sparse")
+        self.assertEqual(output, 'des (0,0,1)\n')
 
     def test_environment_records_machine_revisions_build_settings_and_hashes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -258,7 +262,7 @@ class RunnerTests(unittest.TestCase):
                         if benchmark:
                             argv.append("--benchmark-performance")
                         context.enter_context(patch.object(module.sys, "argv", argv))
-                        context.enter_context(patch.object(module.subprocess, "run"))
+                        run = context.enter_context(patch.object(module.subprocess, "run"))
                         context.enter_context(patch("builtins.print"))
                         answer = "ready-simulation" if tool == "equivio" else "true"
                         compare = context.enter_context(patch.object(module, "compare", return_value=(0.25, answer, "ok")))
@@ -273,6 +277,12 @@ class RunnerTests(unittest.TestCase):
                             if tool == "cadp":
                                 context.enter_context(patch.object(module, "cadp_environment", return_value={}))
                         module.main()
+                        if tool == "cadp":
+                            commands = [call.args[0] for call in run.call_args_list]
+                            self.assertEqual(
+                                {command[2] for command in commands if "-aldebaran" in command},
+                                {str(path) for path in aut_paths.values()},
+                            )
                         report = output_dir / f"custom-{tool}.csv"
                         with report.open(newline="") as result_file:
                             rows = list(csv.DictReader(result_file))
